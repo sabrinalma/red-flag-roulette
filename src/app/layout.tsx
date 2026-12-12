@@ -24,7 +24,10 @@ export default function RootLayout({
       <body className="font-sans antialiased selection:bg-crimson/40 selection:text-white">
         <EmberBackground />
         <main className="relative z-10 mx-auto flex min-h-[100dvh] w-full max-w-lg flex-col px-4 py-6">
-          {children}
+          <div className="flex flex-1 flex-col">{children}</div>
+          <footer className="mt-6 pt-2 text-center text-xs text-rose-200/50">
+            Made with ♥️ by Sabrina Ma
+          </footer>
         </main>
       </body>
     </html>
