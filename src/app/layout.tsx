@@ -1,0 +1,32 @@
+import type { Metadata, Viewport } from "next";
+import { EmberBackground } from "@/components/EmberBackground";
+import "./globals.css";
+
+export const metadata: Metadata = {
+  title: "Red Flag Roulette | Spicy Party Game",
+  description:
+    "Everyone anonymously submits their most toxic dating trait. Guess who submitted what.",
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: "#0b0506",
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
+    <html lang="en" className="dark">
+      <body className="font-sans antialiased selection:bg-crimson/40 selection:text-white">
+        <EmberBackground />
+        <main className="relative z-10 mx-auto flex min-h-[100dvh] w-full max-w-lg flex-col px-4 py-6">
+          {children}
+        </main>
+      </body>
+    </html>
+  );
+}

@@ -1,0 +1,40 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  background-color: #0b0506;
+  color: #fff5f5;
+  min-height: 100dvh;
+  overflow-x: hidden;
+  background-image:
+    radial-gradient(circle at 50% -10%, rgba(255, 30, 56, 0.28), transparent 55%),
+    radial-gradient(circle at 85% 90%, rgba(255, 90, 31, 0.16), transparent 45%),
+    radial-gradient(circle at 15% 80%, rgba(255, 176, 32, 0.1), transparent 40%);
+}
+
+@layer utilities {
+  .flame-text {
+    background: linear-gradient(135deg, #ff1e38 0%, #ff5a1f 50%, #ffb020 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .flame-gradient {
+    background: linear-gradient(135deg, #ff1e38 0%, #ff5a1f 55%, #ffb020 100%);
+  }
+
+  .flame-card {
+    background: rgba(24, 9, 12, 0.85);
+    backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 65, 54, 0.28);
+    box-shadow:
+      0 12px 40px rgba(0, 0, 0, 0.55),
+      inset 0 1px 0 rgba(255, 160, 120, 0.12);
+  }
+}
