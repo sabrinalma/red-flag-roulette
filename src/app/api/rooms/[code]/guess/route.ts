@@ -53,6 +53,10 @@ export async function POST(
     }
 
     trait.guesses[player.id] = suspectedPlayerId;
+    if (!trait.guessTimesMs) {
+      trait.guessTimesMs = {};
+    }
+    trait.guessTimesMs[player.id] = Math.max(0, now - room.phaseStartedAt);
 
     const eligibleCount = getEligibleVoterCount(room, trait);
     if (Object.keys(trait.guesses).length >= eligibleCount) {

@@ -60,6 +60,7 @@ export function RevealView({ room, onRoomUpdate }: RevealViewProps) {
   }
 
   const guessEntries = Object.entries(revealed.guesses);
+  const standings = [...room.players].sort((a, b) => b.score - a.score);
 
   return (
     <div className="animate-card-pop space-y-5">
@@ -122,6 +123,7 @@ export function RevealView({ room, onRoomUpdate }: RevealViewProps) {
               const voter = room.players.find((p) => p.id === voterId);
               const suspect = room.players.find((p) => p.id === suspectId);
               const isCorrect = suspectId === revealed.authorId;
+              const earned = revealed.turnPoints[voterId] ?? 0;
               return (
                 <li
                   key={voterId}
@@ -137,7 +139,14 @@ export function RevealView({ room, onRoomUpdate }: RevealViewProps) {
                   <span className="flex items-center gap-1.5">
                     <span>guessed {suspect?.name}</span>
                     {isCorrect ? (
-                      <Check className="h-4 w-4 text-amber" />
+                      <>
+                        {earned > 0 && (
+                          <span className="rounded bg-amber/20 px-1.5 py-0.5 text-[10px] font-black">
+                            +{earned}
+                          </span>
+                        )}
+                        <Check className="h-4 w-4 text-amber" />
+                      </>
                     ) : (
                       <X className="h-4 w-4 text-crimson" />
                     )}
@@ -147,6 +156,49 @@ export function RevealView({ room, onRoomUpdate }: RevealViewProps) {
             })}
           </ul>
         )}
+      </div>
+
+      <div className="flame-card rounded-3xl p-4">
+        <div className="mb-3 flex items-center justify-between">
+          <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber">
+            <Trophy className="h-3.5 w-3.5" />
+            Scoreboard
+          </h3>
+          <span className="text-[11px] text-rose-200/55">
+            Faster correct guesses earn up to +50 bonus
+          </span>
+        </div>
+        <ol className="space-y-1.5">
+          {standings.map((p, idx) => {
+            const delta = revealed.turnPoints[p.id] ?? 0;
+            return (
+              <li
+                key={p.id}
+                className={`flex items-center justify-between rounded-xl border px-3 py-2 text-xs ${
+                  p.id === room.me.id
+                    ? "border-flame/50 bg-flame/15"
+                    : "border-white/10 bg-black/30"
+                }`}
+              >
+                <div className="flex items-center gap-2">
+                  <span className="w-4 font-black text-rose-200/60">
+                    #{idx + 1}
+                  </span>
+                  <span className="text-base">{p.avatar}</span>
+                  <span className="font-bold text-white">{p.name}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  {delta > 0 && (
+                    <span className="rounded-full bg-amber/20 px-2 py-0.5 text-[10px] font-black text-amber">
+                      +{delta}
+                    </span>
+                  )}
+                  <span className="font-black text-white">{p.score} pts</span>
+                </div>
+              </li>
+            );
+          })}
+        </ol>
       </div>
 
       {error && (

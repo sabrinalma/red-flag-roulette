@@ -47,6 +47,10 @@ export interface TraitRecord {
   text: string;
   /** Map of voterPlayerId -> suspectedAuthorPlayerId */
   guesses: Record<string, string>;
+  /** Map of voterPlayerId -> elapsed ms from GUESS phase start */
+  guessTimesMs?: Record<string, number>;
+  /** Map of playerId -> points earned on this turn */
+  turnPoints?: Record<string, number>;
   /** Map of reactorPlayerId -> ReactionEmoji */
   reactions: Record<string, ReactionEmoji>;
 }
@@ -79,6 +83,7 @@ export interface PublicTraitReveal {
   text: string;
   authorId: string;
   guesses: Record<string, string>;
+  turnPoints: Record<string, number>;
   reactions: Record<ReactionEmoji, number>;
   myReaction: ReactionEmoji | null;
   stealthBonusAwarded: boolean;

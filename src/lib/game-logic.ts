@@ -16,7 +16,9 @@ const ROOM_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // Excludes I, O,
 const MAX_PLAYERS_PER_ROOM = 16;
 
 export const POINTS_CORRECT_GUESS = 100;
+export const POINTS_SPEED_BONUS_MAX = 50;
 export const POINTS_STEALTH_BONUS = 150;
+const DEFAULT_SPEED_WINDOW_MS = 30_000;
 
 export function generateRoomCode(): string {
   let code = "";
@@ -112,6 +114,13 @@ export function scoreCurrentTrait(room: RoomState): void {
   const trait = room.traits[room.currentTraitIndex];
   if (!trait) return;
 
+  const speedWindowMs =
+    room.settings.guessSeconds > 0
+      ? room.settings.guessSeconds * 1000
+      : DEFAULT_SPEED_WINDOW_MS;
+  const guessTimes = trait.guessTimesMs ?? {};
+  const turnPoints: Record<string, number> = {};
+
   let correctCount = 0;
   for (const [voterId, suspectedAuthorId] of Object.entries(trait.guesses)) {
     if (voterId === trait.authorId) continue;
@@ -119,8 +128,18 @@ export function scoreCurrentTrait(room: RoomState): void {
       correctCount++;
       const voter = room.players.find((p) => p.id === voterId);
       if (voter) {
-        voter.score += POINTS_CORRECT_GUESS;
+        const elapsedMs = guessTimes[voterId];
+        const speedBonus =
+          typeof elapsedMs === "number"
+            ? Math.round(
+                POINTS_SPEED_BONUS_MAX *
+                  Math.max(0, Math.min(1, 1 - elapsedMs / speedWindowMs))
+              )
+            : 0;
+        const earned = POINTS_CORRECT_GUESS + speedBonus;
+        voter.score += earned;
         voter.correctGuesses += 1;
+        turnPoints[voterId] = (turnPoints[voterId] ?? 0) + earned;
       }
     }
   }
@@ -131,8 +150,11 @@ export function scoreCurrentTrait(room: RoomState): void {
     if (author) {
       author.score += POINTS_STEALTH_BONUS;
       author.stealthBonuses += 1;
+      turnPoints[author.id] = (turnPoints[author.id] ?? 0) + POINTS_STEALTH_BONUS;
     }
   }
+
+  trait.turnPoints = turnPoints;
 }
 
 export function computeAwards(room: RoomState): SuperlativeAward[] {
@@ -242,6 +264,7 @@ export function toPublicRoomView(room: RoomState, viewerPlayerId: string): Publi
       text: currentTraitRecord.text,
       authorId: currentTraitRecord.authorId,
       guesses: currentTraitRecord.guesses,
+      turnPoints: currentTraitRecord.turnPoints ?? {},
       reactions: reactionCounts,
       myReaction: currentTraitRecord.reactions[viewerPlayerId] ?? null,
       stealthBonusAwarded: eligibleVoters > 0 && correctCount === 0,

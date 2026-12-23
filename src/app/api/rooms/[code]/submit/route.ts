@@ -57,6 +57,8 @@ export async function POST(
       authorId: player.id,
       text,
       guesses: {},
+      guessTimesMs: {},
+      turnPoints: {},
       reactions: {},
     });
 

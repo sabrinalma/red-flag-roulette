@@ -88,15 +88,17 @@ test("toPublicRoomView omits authorId and other players' guesses during GUESS", 
   assert.equal(viewForAuthor.currentTrait?.isMine, true);
 });
 
-test("scoreCurrentTrait awards correct guessers and stealth bonus", () => {
+test("scoreCurrentTrait awards speed bonus and stealth bonus", () => {
   const room = makeTestRoom();
+  room.traits[0].guessTimesMs = { p2: 3000 }; // 3s out of 30s => +45 speed bonus
   scoreCurrentTrait(room);
 
   const p1 = room.players.find((p) => p.id === "p1")!;
   const p2 = room.players.find((p) => p.id === "p2")!;
   const p3 = room.players.find((p) => p.id === "p3")!;
 
-  assert.equal(p2.score, POINTS_CORRECT_GUESS);
+  assert.equal(p2.score, POINTS_CORRECT_GUESS + 45);
+  assert.equal(room.traits[0].turnPoints?.p2, POINTS_CORRECT_GUESS + 45);
   assert.equal(p3.score, 0);
   assert.equal(p1.score, 0); // p2 guessed correctly, so no stealth bonus
 
