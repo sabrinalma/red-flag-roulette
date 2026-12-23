@@ -187,13 +187,27 @@ export function computeAwards(room: RoomState): SuperlativeAward[] {
 
   const byReactions = [...room.players].sort((a, b) => b.reactionsReceived - a.reactionsReceived);
   if (byReactions[0] && byReactions[0].reactionsReceived > 0) {
+    const winner = byReactions[0];
+    const emojiCounts: Partial<Record<ReactionEmoji, number>> = {};
+    for (const trait of room.traits) {
+      if (trait.authorId !== winner.id) continue;
+      for (const emoji of Object.values(trait.reactions)) {
+        emojiCounts[emoji] = (emojiCounts[emoji] ?? 0) + 1;
+      }
+    }
+    const topEmoji = (Object.entries(emojiCounts) as [ReactionEmoji, number][]).sort(
+      (a, b) => b[1] - a[1]
+    )[0]?.[0];
+
     awards.push({
       title: "Certified Menace",
-      subtitle: "Most flame reactions",
-      playerId: byReactions[0].id,
-      playerName: byReactions[0].name,
-      playerAvatar: byReactions[0].avatar,
-      metric: `${byReactions[0].reactionsReceived} reactions`,
+      subtitle: "Most reactions received",
+      playerId: winner.id,
+      playerName: winner.name,
+      playerAvatar: winner.avatar,
+      metric: topEmoji
+        ? `${winner.reactionsReceived} reactions (top: ${topEmoji})`
+        : `${winner.reactionsReceived} reactions`,
     });
   }
 
