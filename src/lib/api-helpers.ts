@@ -39,7 +39,16 @@ export async function loadAuthenticatedRoom(
 
   const player = await authenticateRoomPlayer(room);
   if (!player) {
-    return { ok: false, response: jsonNoStore({ error: "Unauthorized." }, 401) };
+    return {
+      ok: false,
+      response: jsonNoStore(
+        {
+          error: "Unauthorized.",
+          takenAvatars: room.players.map((p) => p.avatar),
+        },
+        401
+      ),
+    };
   }
 
   return { ok: true, room, player };

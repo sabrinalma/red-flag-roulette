@@ -24,6 +24,7 @@ export default function RoomPage() {
   // Inline join state for invite links
   const [joinName, setJoinName] = useState("");
   const [joinAvatar, setJoinAvatar] = useState<string>(ALLOWED_AVATARS[0]);
+  const [takenAvatars, setTakenAvatars] = useState<string[]>([]);
   const [joining, setJoining] = useState(false);
 
   const fetchRoom = useCallback(async () => {
@@ -31,6 +32,17 @@ export default function RoomPage() {
     try {
       const res = await fetch(`/api/rooms/${code}`, { cache: "no-store" });
       if (res.status === 401) {
+        const data = await res.json().catch(() => ({}));
+        if (Array.isArray(data.takenAvatars)) {
+          setTakenAvatars(data.takenAvatars);
+          setJoinAvatar((prev) => {
+            if (!data.takenAvatars.includes(prev)) return prev;
+            return (
+              ALLOWED_AVATARS.find((a) => !data.takenAvatars.includes(a)) ??
+              prev
+            );
+          });
+        }
         setNeedsJoin(true);
         setRoom(null);
         return;
@@ -79,6 +91,13 @@ export default function RoomPage() {
       });
       const data = await res.json();
       if (!res.ok) {
+        if (Array.isArray(data.takenAvatars)) {
+          setTakenAvatars(data.takenAvatars);
+          const nextFree = ALLOWED_AVATARS.find(
+            (a) => !data.takenAvatars.includes(a)
+          );
+          if (nextFree) setJoinAvatar(nextFree);
+        }
         setError(data.error || "Could not join room.");
         return;
       }
@@ -152,7 +171,11 @@ export default function RoomPage() {
               />
             </div>
 
-            <AvatarPicker value={joinAvatar} onChange={setJoinAvatar} />
+            <AvatarPicker
+              value={joinAvatar}
+              onChange={setJoinAvatar}
+              disabledAvatars={takenAvatars}
+            />
 
             {error && (
               <div

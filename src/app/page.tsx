@@ -11,6 +11,7 @@ export default function HomePage() {
   const [mode, setMode] = useState<"create" | "join">("create");
   const [name, setName] = useState("");
   const [avatar, setAvatar] = useState<string>(ALLOWED_AVATARS[0]);
+  const [takenAvatars, setTakenAvatars] = useState<string[]>([]);
   const [roomCode, setRoomCode] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -52,6 +53,13 @@ export default function HomePage() {
         });
         const data = await res.json();
         if (!res.ok) {
+          if (Array.isArray(data.takenAvatars)) {
+            setTakenAvatars(data.takenAvatars);
+            const nextFree = ALLOWED_AVATARS.find(
+              (a) => !data.takenAvatars.includes(a)
+            );
+            if (nextFree) setAvatar(nextFree);
+          }
           setError(data.error || "Could not join room.");
           return;
         }
@@ -155,7 +163,11 @@ export default function HomePage() {
             />
           </div>
 
-          <AvatarPicker value={avatar} onChange={setAvatar} />
+          <AvatarPicker
+            value={avatar}
+            onChange={setAvatar}
+            disabledAvatars={mode === "join" ? takenAvatars : []}
+          />
 
           {error && (
             <div

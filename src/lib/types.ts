@@ -17,6 +17,10 @@ export const ALLOWED_AVATARS: readonly string[] = [
   "🐍",
   "⚡",
   "🖤",
+  "🎭",
+  "👑",
+  "🍸",
+  "🥂",
 ] as const;
 
 export interface RoomSettings {

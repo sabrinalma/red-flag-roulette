@@ -65,6 +65,17 @@ export async function POST(
     }
 
     const avatar = validateAvatar(body?.avatar);
+    const avatarTaken = room.players.some((p) => p.avatar === avatar);
+    if (avatarTaken) {
+      return jsonNoStore(
+        {
+          error: "That icon is already taken in this room. Pick another vibe!",
+          takenAvatars: room.players.map((p) => p.avatar),
+        },
+        409
+      );
+    }
+
     const { playerId, token, tokenHash } = generatePlayerCredentials();
     const now = Date.now();
 
