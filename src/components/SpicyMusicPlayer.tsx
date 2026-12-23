@@ -6,7 +6,7 @@ import { Volume2, VolumeX } from "lucide-react";
 const BPM = 114;
 const STEP_SECONDS = 60 / BPM / 4; // 16th note
 
-// E Phrygian dominant bass frequencies (Hz) for a spicy Latin-club groove
+// E Phrygian dominant bass frequencies (Hz)
 const BASS_PATTERN = [
   82.41, 0, 82.41, 87.31,
   0, 82.41, 103.83, 0,
@@ -14,7 +14,15 @@ const BASS_PATTERN = [
   110.0, 0, 98.0, 87.31,
 ];
 
-// Chord stabs (Em -> Fmaj7 -> G#dim -> Em)
+// Catchy higher-register spicy lead pluck (audible on phone speakers)
+const LEAD_PATTERN = [
+  329.63, 0, 349.23, 0,
+  415.3, 0, 349.23, 329.63,
+  0, 440.0, 0, 415.3,
+  349.23, 0, 329.63, 0,
+];
+
+// Chord stabs (Em -> Fmaj7 -> G#dim)
 const CHORD_STEPS: Record<number, number[]> = {
   0: [329.63, 392.0, 493.88],
   6: [349.23, 440.0, 523.25],
@@ -34,6 +42,7 @@ function createNoiseBuffer(ctx: AudioContext): AudioBuffer {
 export function SpicyMusicPlayer() {
   const [playing, setPlaying] = useState(false);
   const ctxRef = useRef<AudioContext | null>(null);
+  const masterRef = useRef<GainNode | null>(null);
   const timerRef = useRef<number | null>(null);
   const stepRef = useRef(0);
   const nextNoteTimeRef = useRef(0);
@@ -50,22 +59,27 @@ export function SpicyMusicPlayer() {
     };
   }, []);
 
-  function scheduleStep(ctx: AudioContext, step: number, time: number) {
-    // 1. Kick drum (dembow / club pulse)
+  function scheduleStep(
+    ctx: AudioContext,
+    dest: AudioNode,
+    step: number,
+    time: number
+  ) {
+    // 1. Punchy kick drum
     if (step === 0 || step === 6 || step === 8 || step === 12) {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = "sine";
-      osc.frequency.setValueAtTime(135, time);
-      osc.frequency.exponentialRampToValueAtTime(42, time + 0.11);
-      gain.gain.setValueAtTime(0.32, time);
-      gain.gain.exponentialRampToValueAtTime(0.001, time + 0.14);
-      osc.connect(gain).connect(ctx.destination);
+      osc.frequency.setValueAtTime(150, time);
+      osc.frequency.exponentialRampToValueAtTime(48, time + 0.12);
+      gain.gain.setValueAtTime(0.55, time);
+      gain.gain.exponentialRampToValueAtTime(0.001, time + 0.15);
+      osc.connect(gain).connect(dest);
       osc.start(time);
-      osc.stop(time + 0.15);
+      osc.stop(time + 0.16);
     }
 
-    // 2. Crisp snare / clap on 4 and 12, plus light shaker on off-beats
+    // 2. Crisp snare / clap & hi-hats
     if (noiseBufferRef.current) {
       const isClap = step === 4 || step === 12;
       const isHat = step % 2 === 1;
@@ -74,13 +88,13 @@ export function SpicyMusicPlayer() {
         src.buffer = noiseBufferRef.current;
         const filter = ctx.createBiquadFilter();
         filter.type = isClap ? "bandpass" : "highpass";
-        filter.frequency.setValueAtTime(isClap ? 1800 : 6500, time);
+        filter.frequency.setValueAtTime(isClap ? 1900 : 6000, time);
         const gain = ctx.createGain();
-        gain.gain.setValueAtTime(isClap ? 0.12 : 0.035, time);
-        gain.gain.exponentialRampToValueAtTime(0.001, time + (isClap ? 0.11 : 0.04));
-        src.connect(filter).connect(gain).connect(ctx.destination);
+        gain.gain.setValueAtTime(isClap ? 0.28 : 0.08, time);
+        gain.gain.exponentialRampToValueAtTime(0.001, time + (isClap ? 0.12 : 0.045));
+        src.connect(filter).connect(gain).connect(dest);
         src.start(time);
-        src.stop(time + 0.12);
+        src.stop(time + 0.13);
       }
     }
 
@@ -93,16 +107,30 @@ export function SpicyMusicPlayer() {
       osc.type = "sawtooth";
       osc.frequency.setValueAtTime(bassFreq, time);
       filter.type = "lowpass";
-      filter.frequency.setValueAtTime(620, time);
-      filter.frequency.exponentialRampToValueAtTime(190, time + 0.16);
-      gain.gain.setValueAtTime(0.14, time);
-      gain.gain.exponentialRampToValueAtTime(0.001, time + 0.18);
-      osc.connect(filter).connect(gain).connect(ctx.destination);
+      filter.frequency.setValueAtTime(850, time);
+      filter.frequency.exponentialRampToValueAtTime(240, time + 0.17);
+      gain.gain.setValueAtTime(0.28, time);
+      gain.gain.exponentialRampToValueAtTime(0.001, time + 0.19);
+      osc.connect(filter).connect(gain).connect(dest);
       osc.start(time);
-      osc.stop(time + 0.19);
+      osc.stop(time + 0.2);
     }
 
-    // 4. Warm sultry chord stabs
+    // 4. Catchy mid-high lead pluck (cuts through phone speakers)
+    const leadFreq = LEAD_PATTERN[step % LEAD_PATTERN.length];
+    if (leadFreq > 0) {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(leadFreq, time);
+      gain.gain.setValueAtTime(0.22, time);
+      gain.gain.exponentialRampToValueAtTime(0.001, time + 0.22);
+      osc.connect(gain).connect(dest);
+      osc.start(time);
+      osc.stop(time + 0.23);
+    }
+
+    // 5. Warm sultry chord stabs
     const chord = CHORD_STEPS[step];
     if (chord) {
       for (const freq of chord) {
@@ -110,47 +138,67 @@ export function SpicyMusicPlayer() {
         const gain = ctx.createGain();
         osc.type = "triangle";
         osc.frequency.setValueAtTime(freq, time);
-        gain.gain.setValueAtTime(0.045, time);
-        gain.gain.exponentialRampToValueAtTime(0.001, time + 0.35);
-        osc.connect(gain).connect(ctx.destination);
+        gain.gain.setValueAtTime(0.11, time);
+        gain.gain.exponentialRampToValueAtTime(0.001, time + 0.36);
+        osc.connect(gain).connect(dest);
         osc.start(time);
-        osc.stop(time + 0.36);
+        osc.stop(time + 0.37);
       }
     }
   }
 
-  async function toggleMusic() {
+  function toggleMusic() {
     if (playing) {
       if (timerRef.current !== null) {
         window.clearInterval(timerRef.current);
         timerRef.current = null;
       }
       if (ctxRef.current && ctxRef.current.state === "running") {
-        await ctxRef.current.suspend();
+        void ctxRef.current.suspend();
       }
       setPlaying(false);
       return;
+    }
+
+    // Allow Web Audio playback even if iOS silent switch is on (iOS 17+)
+    const nav = navigator as Navigator & { audioSession?: { type: string } };
+    if (nav.audioSession) {
+      nav.audioSession.type = "playback";
     }
 
     const AudioCtx =
       window.AudioContext ||
       (window as unknown as { webkitAudioContext: typeof AudioContext })
         .webkitAudioContext;
+
     if (!ctxRef.current) {
-      ctxRef.current = new AudioCtx();
-      noiseBufferRef.current = createNoiseBuffer(ctxRef.current);
+      const ctx = new AudioCtx();
+      const compressor = ctx.createDynamicsCompressor();
+      const master = ctx.createGain();
+      master.gain.value = 0.85;
+      compressor.connect(master).connect(ctx.destination);
+      ctxRef.current = ctx;
+      masterRef.current = compressor;
+      noiseBufferRef.current = createNoiseBuffer(ctx);
     }
+
     const ctx = ctxRef.current;
+    const dest = masterRef.current ?? ctx.destination;
+
+    // Resume & schedule synchronously inside user gesture for iOS Safari unlock
     if (ctx.state === "suspended") {
-      await ctx.resume();
+      void ctx.resume();
     }
 
     stepRef.current = 0;
-    nextNoteTimeRef.current = ctx.currentTime + 0.05;
+    const startAt = ctx.currentTime + 0.02;
+    scheduleStep(ctx, dest, 0, startAt);
+    stepRef.current = 1;
+    nextNoteTimeRef.current = startAt + STEP_SECONDS;
 
     timerRef.current = window.setInterval(() => {
-      while (nextNoteTimeRef.current < ctx.currentTime + 0.15) {
-        scheduleStep(ctx, stepRef.current, nextNoteTimeRef.current);
+      while (nextNoteTimeRef.current < ctx.currentTime + 0.16) {
+        scheduleStep(ctx, dest, stepRef.current, nextNoteTimeRef.current);
         nextNoteTimeRef.current += STEP_SECONDS;
         stepRef.current = (stepRef.current + 1) % 16;
       }
