@@ -87,8 +87,8 @@ export default function HomePage() {
           </span>
         </h1>
         <p className="mx-auto mt-3 max-w-sm text-sm text-rose-100/75">
-          Everyone anonymously confesses their most toxic dating trait.
-          Guess who submitted what.
+          Everyone anonymously confesses their most toxic dating trait—nobody
+          knows it&apos;s you (until the reveal).
         </p>
       </header>
 

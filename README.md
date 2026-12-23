@@ -1,6 +1,6 @@
 # 🔥 Red Flag Roulette
 
-> **Everyone anonymously confesses their most toxic dating trait. Guess who submitted what.**
+> **Everyone anonymously confesses their most toxic dating trait—nobody knows it's you (until the reveal).**
 
 Play live: **[red-flag-roulette-iz5l.vercel.app](https://red-flag-roulette-iz5l.vercel.app/)**
 

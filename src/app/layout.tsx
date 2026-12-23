@@ -6,7 +6,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "Red Flag Roulette | Spicy Party Game",
   description:
-    "Everyone anonymously submits their most toxic dating trait. Guess who submitted what.",
+    "Everyone anonymously confesses their most toxic dating trait—nobody knows it's you (until the reveal).",
 };
 
 export const viewport: Viewport = {
